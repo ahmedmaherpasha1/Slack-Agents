@@ -20,6 +20,10 @@ from .sub_agents.research_agent import intelligence_gatherer
 from .sub_agents.competitive_analysis_agent import competitive_analysis_agent
 from .sub_agents.gtm_strategy_agent import gtm_strategy_agent
 from .sub_agents.campaign_planning_agent import campaign_planning_agent
+from .sub_agents.brand_voice_agent import brand_voice_agent
+from .sub_agents.content_strategy_agent import content_strategy_agent
+from .sub_agents.post_generation_agent import post_generation_agent
+from .sub_agents.calendar_assembly_agent import calendar_assembly_agent
 from .sub_agents.report_compiler import report_compiler_agent
 from .sub_agents.audit_agent import audit_agent
 
@@ -28,9 +32,10 @@ from .sub_agents.audit_agent import audit_agent
 marketing_pipeline = SequentialAgent(
     name="MarketingManagerPipeline",
     description=(
-        "Executes the full marketing analysis pipeline: automated competitor discovery, "
-        "intelligence gathering, competitive analysis, GTM strategy, campaign planning, "
-        "report compilation, and audit with trust scoring."
+        "Executes the full marketing analysis and content pipeline: automated competitor "
+        "discovery, intelligence gathering, competitive analysis, GTM strategy, campaign "
+        "planning, brand voice profiling, content strategy, post generation, calendar "
+        "assembly, report compilation, and audit with trust scoring."
     ),
     sub_agents=[
         competitor_discovery_agent,   # Phase 0: Automated competitor discovery
@@ -38,8 +43,12 @@ marketing_pipeline = SequentialAgent(
         competitive_analysis_agent,   # Phase 2: Analysis & synthesis
         gtm_strategy_agent,           # Phase 3: GTM strategy
         campaign_planning_agent,      # Phase 4: Campaign planning
-        report_compiler_agent,        # Phase 5: Report compilation
-        audit_agent,                  # Phase 6: Audit & trust scoring
+        brand_voice_agent,            # Phase 5: Brand voice & identity
+        content_strategy_agent,       # Phase 6: Content strategy
+        post_generation_agent,        # Phase 7: Post generation
+        calendar_assembly_agent,      # Phase 8: Calendar assembly & QA
+        report_compiler_agent,        # Phase 9: Report compilation
+        audit_agent,                  # Phase 10: Audit & trust scoring
     ],
 )
 
@@ -64,7 +73,10 @@ I'm your AI-powered GTM strategist. Give me a product idea or a website URL and 
 3. 🗺️ **Competitive Analysis** — Market map, feature matrix, positioning gaps, and SWOT
 4. 🚀 **Go-to-Market Strategy** — ICP definition, positioning statement, launch phases
 5. 📣 **Campaign Execution Plan** — Channels, budget, SMART objectives, and KPIs
-6. ✅ **Audit Report** — Trust-scored fact-checking of every key claim
+6. 🎨 **Brand Identity** — Colors, typography, tone, audience personas, and messaging framework
+7. 📝 **Content Strategy** — Content pillars, platform strategies, posting schedule, and hashtags
+8. 📅 **Content Calendar** — 3 weeks of ready-to-publish social media posts with captions, hashtags, and visual direction
+9. ✅ **Audit Report** — Trust-scored fact-checking of every key claim
 
 **How to get started — just pick one:**
 

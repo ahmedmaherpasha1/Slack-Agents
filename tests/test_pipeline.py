@@ -1,6 +1,7 @@
 """Unit tests for the Marketing Manager pipeline tools, callbacks, and utilities."""
 
 import asyncio
+import csv
 import json
 import os
 import tempfile
@@ -883,3 +884,229 @@ class TestAuditTool:
         assert "audit_report" in STATE_DEFAULTS
         assert "audit_report" in ARTIFACT_MAP
         assert ARTIFACT_MAP["audit_report"][1] == "08_audit_report.md"
+
+
+# ===========================================================================
+# Tests: Content Pipeline — State & Configuration (T020-T025)
+# ===========================================================================
+
+class TestContentPipelineStateDefaults:
+    """T020: Verify all 4 new state defaults exist with correct values."""
+
+    def test_brand_identity_default(self):
+        from marketing_manager.callbacks import STATE_DEFAULTS
+        assert "brand_identity" in STATE_DEFAULTS
+        assert STATE_DEFAULTS["brand_identity"] == "No brand identity was produced."
+
+    def test_content_strategy_default(self):
+        from marketing_manager.callbacks import STATE_DEFAULTS
+        assert "content_strategy" in STATE_DEFAULTS
+        assert STATE_DEFAULTS["content_strategy"] == "No content strategy was produced."
+
+    def test_generated_posts_default(self):
+        from marketing_manager.callbacks import STATE_DEFAULTS
+        assert "generated_posts" in STATE_DEFAULTS
+        assert STATE_DEFAULTS["generated_posts"] == "No posts were generated."
+
+    def test_content_calendar_default(self):
+        from marketing_manager.callbacks import STATE_DEFAULTS
+        assert "content_calendar" in STATE_DEFAULTS
+        assert STATE_DEFAULTS["content_calendar"] == "No content calendar was produced."
+
+
+class TestContentPipelineArtifactMap:
+    """T021: Verify all 4 new artifact map entries exist."""
+
+    def test_brand_identity_artifact(self):
+        from marketing_manager.callbacks import ARTIFACT_MAP
+        assert "brand_identity" in ARTIFACT_MAP
+        assert ARTIFACT_MAP["brand_identity"] == ("Phase 5", "09_brand_identity.md")
+
+    def test_content_strategy_artifact(self):
+        from marketing_manager.callbacks import ARTIFACT_MAP
+        assert "content_strategy" in ARTIFACT_MAP
+        assert ARTIFACT_MAP["content_strategy"] == ("Phase 6", "10_content_strategy.md")
+
+    def test_generated_posts_artifact(self):
+        from marketing_manager.callbacks import ARTIFACT_MAP
+        assert "generated_posts" in ARTIFACT_MAP
+        assert ARTIFACT_MAP["generated_posts"] == ("Phase 7", "11_generated_posts.md")
+
+    def test_content_calendar_artifact(self):
+        from marketing_manager.callbacks import ARTIFACT_MAP
+        assert "content_calendar" in ARTIFACT_MAP
+        assert ARTIFACT_MAP["content_calendar"] == ("Phase 8", "12_content_calendar.md")
+
+
+class TestContentPipelineAgentOutputKeyMap:
+    """T022: Verify all 4 new agent output key mappings exist."""
+
+    def test_brand_voice_agent_mapping(self):
+        from marketing_manager.callbacks import AGENT_OUTPUT_KEY_MAP
+        assert AGENT_OUTPUT_KEY_MAP["BrandVoiceAgent"] == "brand_identity"
+
+    def test_content_strategy_agent_mapping(self):
+        from marketing_manager.callbacks import AGENT_OUTPUT_KEY_MAP
+        assert AGENT_OUTPUT_KEY_MAP["ContentStrategyAgent"] == "content_strategy"
+
+    def test_post_generation_agent_mapping(self):
+        from marketing_manager.callbacks import AGENT_OUTPUT_KEY_MAP
+        assert AGENT_OUTPUT_KEY_MAP["PostGenerationAgent"] == "generated_posts"
+
+    def test_calendar_assembly_agent_mapping(self):
+        from marketing_manager.callbacks import AGENT_OUTPUT_KEY_MAP
+        assert AGENT_OUTPUT_KEY_MAP["CalendarAssemblyAgent"] == "content_calendar"
+
+
+class TestCalendarExport:
+    """T023-T024: Tests for export_calendar_csv tool."""
+
+    def test_valid_posts_exports_csv(self):
+        from marketing_manager.tools.calendar_export import export_calendar_csv
+
+        posts_json = json.dumps([
+            {
+                "post_number": 1,
+                "platform": "Instagram",
+                "post_type": "Carousel",
+                "content_pillar": "Education",
+                "caption": "Learn the top 5 tips for coffee brewing",
+                "hashtags": ["#coffee", "#brewing", "#tips"],
+                "visual_direction": "Overhead shot of coffee beans",
+                "posting_day": "Monday",
+                "posting_time": "9:00 AM",
+                "cta_type": "question",
+            },
+            {
+                "post_number": 2,
+                "platform": "TikTok",
+                "post_type": "Short Video",
+                "content_pillar": "Entertainment",
+                "caption": "POV: Your morning coffee routine",
+                "hashtags": ["#coffee", "#morning"],
+                "visual_direction": "First-person video of making coffee",
+                "posting_day": "Tuesday",
+                "posting_time": "12:00 PM",
+                "cta_type": "share",
+            },
+        ])
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            with patch("marketing_manager.tools.calendar_export.OUTPUT_DIR", tmpdir):
+                ctx = _make_tool_context(
+                    state={"generated_posts": posts_json},
+                    session_id="test-csv-export",
+                )
+                result = export_calendar_csv(ctx)
+
+                assert result["status"] == "success"
+                assert result["post_count"] == 2
+                assert os.path.exists(result["path"])
+
+                with open(result["path"], "r") as f:
+                    reader = csv.DictReader(f)
+                    rows = list(reader)
+                    assert len(rows) == 2
+                    assert rows[0]["platform"] == "Instagram"
+                    assert rows[1]["platform"] == "TikTok"
+                    assert "#coffee" in rows[0]["hashtags"]
+
+    def test_empty_posts_returns_error(self):
+        from marketing_manager.tools.calendar_export import export_calendar_csv
+
+        ctx = _make_tool_context(
+            state={"generated_posts": ""},
+            session_id="test-csv-empty",
+        )
+        result = export_calendar_csv(ctx)
+        assert result["status"] == "error"
+
+    def test_default_posts_returns_error(self):
+        from marketing_manager.tools.calendar_export import export_calendar_csv
+
+        ctx = _make_tool_context(
+            state={"generated_posts": "No posts were generated."},
+            session_id="test-csv-default",
+        )
+        result = export_calendar_csv(ctx)
+        assert result["status"] == "error"
+
+    def test_malformed_json_returns_error(self):
+        from marketing_manager.tools.calendar_export import export_calendar_csv
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            with patch("marketing_manager.tools.calendar_export.OUTPUT_DIR", tmpdir):
+                ctx = _make_tool_context(
+                    state={"generated_posts": "not valid json {{{"},
+                    session_id="test-csv-bad-json",
+                )
+                result = export_calendar_csv(ctx)
+                assert result["status"] == "error"
+                assert "JSON" in result["error_message"]
+
+    def test_json_wrapped_in_markdown_code_block(self):
+        from marketing_manager.tools.calendar_export import export_calendar_csv
+
+        posts_json = '```json\n[{"post_number": 1, "platform": "Instagram", "post_type": "Reel", "content_pillar": "Fun", "caption": "Test", "hashtags": ["#test"], "visual_direction": "Test visual", "posting_day": "Monday", "posting_time": "9:00 AM", "cta_type": "question"}]\n```'
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            with patch("marketing_manager.tools.calendar_export.OUTPUT_DIR", tmpdir):
+                ctx = _make_tool_context(
+                    state={"generated_posts": posts_json},
+                    session_id="test-csv-markdown",
+                )
+                result = export_calendar_csv(ctx)
+                assert result["status"] == "success"
+                assert result["post_count"] == 1
+
+
+class TestContentPipelineSettings:
+    """T025: Verify content pipeline settings have correct defaults."""
+
+    def test_content_post_count_default(self):
+        from marketing_manager.settings import CONTENT_POST_COUNT
+        assert CONTENT_POST_COUNT == 21
+
+    def test_content_calendar_weeks_default(self):
+        from marketing_manager.settings import CONTENT_CALENDAR_WEEKS
+        assert CONTENT_CALENDAR_WEEKS == 3
+
+
+class TestContentPipelineAgentsInPipeline:
+    """Verify all content pipeline agents are wired into the sequential pipeline."""
+
+    def test_brand_voice_agent_in_pipeline(self):
+        from marketing_manager.agent import marketing_pipeline
+        agent_names = [a.name for a in marketing_pipeline.sub_agents]
+        assert "BrandVoiceAgent" in agent_names
+
+    def test_content_strategy_agent_in_pipeline(self):
+        from marketing_manager.agent import marketing_pipeline
+        agent_names = [a.name for a in marketing_pipeline.sub_agents]
+        assert "ContentStrategyAgent" in agent_names
+
+    def test_post_generation_agent_in_pipeline(self):
+        from marketing_manager.agent import marketing_pipeline
+        agent_names = [a.name for a in marketing_pipeline.sub_agents]
+        assert "PostGenerationAgent" in agent_names
+
+    def test_calendar_assembly_agent_in_pipeline(self):
+        from marketing_manager.agent import marketing_pipeline
+        agent_names = [a.name for a in marketing_pipeline.sub_agents]
+        assert "CalendarAssemblyAgent" in agent_names
+
+    def test_content_agents_before_report_compiler(self):
+        from marketing_manager.agent import marketing_pipeline
+        agent_names = [a.name for a in marketing_pipeline.sub_agents]
+        report_idx = agent_names.index("ReportCompilerAgent")
+        assert agent_names.index("BrandVoiceAgent") < report_idx
+        assert agent_names.index("ContentStrategyAgent") < report_idx
+        assert agent_names.index("PostGenerationAgent") < report_idx
+        assert agent_names.index("CalendarAssemblyAgent") < report_idx
+
+    def test_content_agents_after_campaign_planning(self):
+        from marketing_manager.agent import marketing_pipeline
+        agent_names = [a.name for a in marketing_pipeline.sub_agents]
+        campaign_idx = agent_names.index("CampaignPlanningAgent")
+        assert agent_names.index("BrandVoiceAgent") > campaign_idx
+        assert agent_names.index("ContentStrategyAgent") > campaign_idx

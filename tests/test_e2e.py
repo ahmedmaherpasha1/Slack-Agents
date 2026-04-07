@@ -53,6 +53,10 @@ EXPECTED_STATE_KEYS = [
     "competitive_analysis",
     "gtm_strategy",
     "campaign_plan",
+    "brand_identity",
+    "content_strategy",
+    "generated_posts",
+    "content_calendar",
 ]
 
 EXPECTED_ARTIFACTS = [
@@ -64,6 +68,10 @@ EXPECTED_ARTIFACTS = [
     "06_gtm_strategy.md",
     "07_campaign_plan.md",
     "08_audit_report.md",
+    "09_brand_identity.md",
+    "10_content_strategy.md",
+    "11_generated_posts.md",
+    "12_content_calendar.md",
 ]
 
 
@@ -91,6 +99,7 @@ async def run_e2e():
 
     agent_events: dict[str, int] = {}
     tool_calls: list[str] = []
+    last_text = ""
 
     async for event in runner.run_async(
         user_id=USER_ID, session_id=SESSION_ID, new_message=user_msg,
@@ -103,17 +112,54 @@ async def run_e2e():
                 agent_events[event.author] = 0
                 print(f"  [{elapsed:5d}s] >>> {event.author}")
 
-        # Track tool calls
+        # Track tool calls and text
         if event.content and event.content.parts:
             for part in event.content.parts:
                 if part.function_call:
                     name = part.function_call.name
                     tool_calls.append(name)
                     print(f"           Tool: {name}")
+                if hasattr(part, "text") and part.text:
+                    last_text = part.text
 
         # Detect final output_key writes
         if hasattr(event, "author") and event.author:
             agent_events[event.author] = agent_events.get(event.author, 0) + 1
+
+    # If the root agent asked a follow-up question (no tool calls), send confirmation
+    if not tool_calls and last_text:
+        print(f"\n  Root agent responded with text (no tools called):")
+        print(f"  {last_text[:300]}...")
+        print(f"\n  Sending follow-up confirmation...")
+
+        followup_msg = types.Content(
+            role="user",
+            parts=[types.Part(text=(
+                "Yes, proceed. Target region: Saudi Arabia. "
+                "Include both regional and international competitors. "
+                "The product is an AI scheduling tool for marketing agencies."
+            ))],
+        )
+
+        async for event in runner.run_async(
+            user_id=USER_ID, session_id=SESSION_ID, new_message=followup_msg,
+        ):
+            elapsed = int(time.time() - start)
+
+            if hasattr(event, "author") and event.author:
+                if event.author not in agent_events:
+                    agent_events[event.author] = 0
+                    print(f"  [{elapsed:5d}s] >>> {event.author}")
+
+            if event.content and event.content.parts:
+                for part in event.content.parts:
+                    if part.function_call:
+                        name = part.function_call.name
+                        tool_calls.append(name)
+                        print(f"           Tool: {name}")
+
+            if hasattr(event, "author") and event.author:
+                agent_events[event.author] = agent_events.get(event.author, 0) + 1
 
     elapsed_total = round(time.time() - start, 1)
 
@@ -137,6 +183,15 @@ async def run_e2e():
 
     # 2. Check output files exist
     session_dir = os.path.join(OUTPUT_DIR, SESSION_ID)
+    if not os.path.isdir(session_dir):
+        errors.append(f"Output directory not found: {session_dir}")
+        # Print whatever state we have for debugging
+        print(f"\n  DEBUG — state keys: {list(state.keys())}")
+        print(f"\n❌ FAILED — {len(errors)} error(s):")
+        for e in errors:
+            print(f"  • {e}")
+        sys.exit(1)
+
     md_files = [f for f in os.listdir(session_dir) if f.endswith(".md") and f.startswith("gtm_report")]
     json_files = [f for f in os.listdir(session_dir) if f.endswith(".json") and f.startswith("gtm_report")]
 

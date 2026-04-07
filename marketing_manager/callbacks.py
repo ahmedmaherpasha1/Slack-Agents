@@ -92,7 +92,15 @@ STATE_DEFAULTS = {
     "gtm_strategy": "No GTM strategy was produced. Create the campaign plan based on the available information above.",
     # Phase 4 output
     "campaign_plan": "No campaign plan was produced.",
-    # Phase 6 output
+    # Phase 5 output (content pipeline)
+    "brand_identity": "No brand identity was produced.",
+    # Phase 6 output (content pipeline)
+    "content_strategy": "No content strategy was produced.",
+    # Phase 7 output (content pipeline)
+    "generated_posts": "No posts were generated.",
+    # Phase 8 output (content pipeline)
+    "content_calendar": "No content calendar was produced.",
+    # Phase 10 output
     "audit_report": "No audit report was produced.",
 }
 
@@ -106,7 +114,11 @@ ARTIFACT_MAP = {
     "competitive_analysis": ("Phase 2", "05_competitive_analysis.md"),
     "gtm_strategy": ("Phase 3", "06_gtm_strategy.md"),
     "campaign_plan": ("Phase 4", "07_campaign_plan.md"),
-    "audit_report": ("Phase 6", "08_audit_report.md"),
+    "brand_identity": ("Phase 5", "09_brand_identity.md"),
+    "content_strategy": ("Phase 6", "10_content_strategy.md"),
+    "generated_posts": ("Phase 7", "11_generated_posts.md"),
+    "content_calendar": ("Phase 8", "12_content_calendar.md"),
+    "audit_report": ("Phase 10", "08_audit_report.md"),
 }
 
 # Explicit mapping from agent name → its output_key.
@@ -120,6 +132,10 @@ AGENT_OUTPUT_KEY_MAP = {
     "CompetitiveAnalysisAgent": "competitive_analysis",
     "GTMStrategyAgent": "gtm_strategy",
     "CampaignPlanningAgent": "campaign_plan",
+    "BrandVoiceAgent": "brand_identity",
+    "ContentStrategyAgent": "content_strategy",
+    "PostGenerationAgent": "generated_posts",
+    "CalendarAssemblyAgent": "content_calendar",
     "AuditAgent": "audit_report",
 }
 
