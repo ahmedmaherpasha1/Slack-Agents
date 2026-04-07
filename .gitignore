@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Virtual environment
+.venv/
+
+# Environment secrets
+.env
+
+# Generated output
+marketing_manager/output/*/
+output/
+
+# IDE / editor
+.vscode/
+.idea/
+
+# Index files
+.cocoindex_code/
+
+# ADK session data
+marketing_manager/.adk/
+
+# macOS
+.DS_Store
